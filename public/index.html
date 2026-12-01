@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kainų Kritimo Paieška — kainos.lt &amp; kaina24.lt</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">📉</div>
+        <div>
+          <h1>Kainų Kritimo Paieška</h1>
+          <p class="subtitle">Mažiausios kainos ir kainų istorijos pokyčiai per pasirinktą dienų intervalą</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="openImportBtn" class="btn btn-secondary" type="button">
+          + Įkelti kaina24.lt grafiką
+        </button>
+      </div>
+    </header>
+
+    <section class="search-panel card">
+      <form id="searchForm" class="search-form">
+        <div class="search-row">
+          <div class="field grow">
+            <label for="queryInput">Prekės paieška</label>
+            <input
+              id="queryInput"
+              type="text"
+              placeholder="pvz., orkaitė, televizorius, šaldytuvas, telefonas..."
+              value=""
+            />
+          </div>
+
+          <div class="field">
+            <label for="categorySelect">Arba kategorija</label>
+            <select id="categorySelect">
+              <option value="">— Pagal paieškos frazę —</option>
+            </select>
+          </div>
+
+          <div class="field small">
+            <label for="priceFromInput">Kaina nuo (€)</label>
+            <input id="priceFromInput" type="number" min="0" step="1" placeholder="0" />
+          </div>
+
+          <div class="field small">
+            <label for="priceToInput">iki (€)</label>
+            <input id="priceToInput" type="number" min="0" step="1" placeholder="pvz. 1000" />
+          </div>
+
+          <div class="field submit-field">
+            <button id="searchBtn" class="btn btn-primary" type="submit">
+              Ieškoti kainų
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="window-selector">
+            <span class="control-label">Tikrinti kainos kritimą per:</span>
+            <div class="pill-group" id="dayPills">
+              <button type="button" class="pill" data-days="1">1 d.</button>
+              <button type="button" class="pill" data-days="3">3 d.</button>
+              <button type="button" class="pill active" data-days="7">1 sav. (7 d.)</button>
+              <button type="button" class="pill" data-days="14">14 d.</button>
+              <button type="button" class="pill" data-days="30">1 mėn. (30 d.)</button>
+              <button type="button" class="pill" data-days="180">6 mėn.</button>
+              <button type="button" class="pill" data-days="0">Visa istorija</button>
+            </div>
+            <div class="custom-days">
+              <input id="customDaysInput" type="number" min="1" max="1000" value="7" aria-label="Pasirinktas dienų skaičius" />
+              <span>d.</span>
+            </div>
+          </div>
+
+          <div class="filter-options">
+            <div class="filter-mode-group" id="filterModeGroup" role="group" aria-label="Rezultatų filtras">
+              <button type="button" class="mode-btn active" data-only-drops="true" id="onlyDropsBtn">
+                📉 Tik nukritusios kainos (<span id="selectedPeriodLabel">per 7 d.</span>)
+              </button>
+              <button type="button" class="mode-btn" data-only-drops="false" id="allItemsBtn">
+                Visos prekės
+              </button>
+            </div>
+
+            <select id="sortSelect" aria-label="Rikiavimas">
+              <option value="drop_percent">Didžiausias kritimas (%)</option>
+              <option value="drop_amount">Didžiausias kritimas (€)</option>
+              <option value="price_asc">Mažiausia kaina (€)</option>
+              <option value="recent_drop">Naujausias kritimas</option>
+              <option value="atl_first">🏆 Istorinis dugnas pirma</option>
+              <option value="atl_first">🏆 Istorinis dugnas pirma</option>
+            </select>
+
+            <select id="pagesSelect" aria-label="Skenuojamų puslapių skaičius" title="Kiek rezultatų puslapių tikrinti">
+              <option value="1">1 psl. (~20 prekių)</option>
+              <option value="2">2 psl. (~40 prekių)</option>
+              <option value="3">3 psl. (~60 prekių)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sources-row">
+          <span class="control-label">Šaltiniai:</span>
+          <label class="source-check">
+            <input type="checkbox" name="source" value="kainos" checked />
+            <span>kainos.lt</span>
+          </label>
+          <label class="source-check">
+            <input type="checkbox" name="source" value="kaina24" checked />
+            <span>kaina24.lt</span>
+          </label>
+          <div id="sourceStatusBadges" class="source-badges"></div>
+        </div>
+      </form>
+    </section>
+
+    <section id="summaryBar" class="summary-bar hidden">
+      <div class="summary-stats">
+        <span id="summaryText"></span>
+      </div>
+      <div class="summary-legend">
+        <span class="legend-dot drop"></span> Kritimo laikotarpis grafike
+        <span class="legend-dot line"></span> Mažiausios kainos istorija
+      </div>
+    </section>
+
+    <section id="loadingState" class="loading-state hidden">
+      <div class="spinner"></div>
+      <p>Tikrinamos kainos ir kainų kitimo istorijos grafikai...</p>
+    </section>
+
+    <section id="welcomeState" class="empty-state card">
+      <h3>Ieškokite prekių su nukritusia kaina</h3>
+      <p>
+        Įveskite prekės pavadinimą laukelyje <strong>Prekės paieška</strong> arba pasirinkite kategoriją žemiau, tada nustatykite dienų laikotarpį (pvz., 1 d. arba 1 sav.).
+      </p>
+      <div id="quickCategoryChips" class="quick-chips"></div>
+    </section>
+
+    <section id="emptyState" class="empty-state card hidden">
+      <h3>Nerasta prekių su kainos kritimu per pasirinktą laikotarpį</h3>
+      <p id="emptyHint">
+        Pabandykite padidinti dienų skaičių (pvz., 30 d. arba 6 mėn.) arba perjunkite filtrą į „Visos prekės“, kad pamatytumėte visas rastas prekes su jų kainų istorija.
+      </p>
+      <div class="empty-actions">
+        <button id="expand30DaysBtn" class="btn btn-secondary" type="button">Tikrinti per 30 d.</button>
+        <button id="showAllItemsBtn" class="btn btn-primary" type="button">Rodyti visas rastas prekes</button>
+      </div>
+    </section>
+
+    <main id="resultsGrid" class="results-grid"></main>
+  </div>
+
+  <!-- Modal for importing kaina24.lt price-graph JS snippet -->
+  <div id="importModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content card">
+      <div class="modal-header">
+        <h2 id="importModalTitle">Įkelti kaina24.lt kainų istorijos duomenis</h2>
+        <button id="closeImportBtn" class="btn-icon" type="button" aria-label="Uždaryti">✕</button>
+      </div>
+      <p class="modal-desc">
+        Kadangi <code>kaina24.lt</code> blokuoja tiesiogines serverio užklausas Cloudflare patikra (HTTP 403), galite įklijuoti atsakymą iš savo naršyklės (<code>https://www.kaina24.lt/price-graph/&lt;slug&gt;/</code>), kad išanalizuotumėte kainos kritimą per pasirinktą dienų langą.
+      </p>
+      <form id="importForm" class="import-form">
+        <div class="field">
+          <label for="importTitle">Prekės pavadinimas</label>
+          <input id="importTitle" type="text" placeholder="pvz., Orkaitė / Televizorius..." required />
+        </div>
+        <div class="field">
+          <label for="importUrl">Prekės nuoroda</label>
+          <input id="importUrl" type="url" placeholder="https://www.kaina24.lt/p/..." />
+        </div>
+        <div class="field">
+          <label for="importPayload">Price-graph JS kodas (`min.push([gd(YYYY,MM,DD), ...])`)</label>
+          <textarea id="importPayload" rows="7" placeholder="min.push([gd(2026,11,20), 750.00, 'Varle.lt']);&#10;min.push([gd(2026,11,27), 727.99, 'Tausa.lt']);" required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">Analizuoti ir pridėti</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

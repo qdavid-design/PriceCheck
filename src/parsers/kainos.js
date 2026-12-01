@@ -235,7 +235,7 @@ export function parseKainosProductHtml(html, productUrl = '') {
  * @param {string} url
  * @param {number} [timeoutMs]
  */
-async function fetchHtml(url, timeoutMs = 12000) {
+async function fetchHtml(url, timeoutMs = 7000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -330,7 +330,7 @@ export async function searchKainos({
   const aggregated = listings.filter((i) => i.isAggregated).slice(0, maxProducts);
   const directOffers = listings.filter((i) => !i.isAggregated);
 
-  const enriched = await mapConcurrent(aggregated, 6, async (item) => {
+  const enriched = await mapConcurrent(aggregated, 8, async (item) => {
     try {
       const prodHtml = await fetchHtml(item.url);
       const details = parseKainosProductHtml(prodHtml, item.url);

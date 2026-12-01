@@ -167,7 +167,58 @@ test('HTTP server serves UI, categories, health, and import-kaina24 endpoint', a
     assert.equal(htmlRes.status, 200);
     const htmlText = await htmlRes.text();
     assert.ok(htmlText.includes('Kainų Kritimo Paieška'));
+
+    const analyzerRes = await fetch(`${base}/dropAnalyzer.js`);
+    assert.equal(analyzerRes.status, 200);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('Vercel serverless handlers work with Node req/res and pre-parsed req.body', async () => {
+  const { default: healthHandler } = await import('../api/health.js');
+  const { default: categoriesHandler } = await import('../api/categories.js');
+  const { default: importHandler } = await import('../api/import-kaina24.js');
+
+  function makeMockRes() {
+    let statusCode = 200;
+    let body = '';
+    return {
+      writeHead(code) { statusCode = code; },
+      end(chunk) { body += chunk || ''; },
+      result() { return { statusCode, json: JSON.parse(body) }; },
+    };
+  }
+
+  const resHealth = makeMockRes();
+  healthHandler({ method: 'GET', url: '/api/health', headers: {} }, resHealth);
+  assert.equal(resHealth.result().statusCode, 200);
+  assert.equal(resHealth.result().json.ok, true);
+
+  const resCats = makeMockRes();
+  categoriesHandler({ method: 'GET', url: '/api/categories', headers: {} }, resCats);
+  assert.equal(resCats.result().statusCode, 200);
+  assert.ok(resCats.result().json.categories.length > 5);
+
+  const today = getVilniusToday();
+  const threeDaysAgo = subtractDays(today, 3).replace(/-/g, ',');
+  const todayComma = today.replace(/-/g, ',');
+  const resImport = makeMockRes();
+  await importHandler(
+    {
+      method: 'POST',
+      url: '/api/import-kaina24',
+      headers: {},
+      body: {
+        title: 'Test Product',
+        url: 'https://www.kaina24.lt/p/test/',
+        days: 7,
+        payload: `min.push([gd(${threeDaysAgo}), 500, 'ShopA']);\nmin.push([gd(${todayComma}), 450, 'ShopB']);`,
+      },
+    },
+    resImport
+  );
+  assert.equal(resImport.result().statusCode, 200);
+  assert.equal(resImport.result().json.product.analysis.dropped, true);
+  assert.equal(resImport.result().json.product.analysis.dropAmount, 50);
 });

@@ -2,8 +2,10 @@
   "name": "price-drop-finder",
   "version": "1.0.0",
   "description": "Lowest-priced item & price-drop tracker for kainos.lt and kaina24.lt",
-  "main": "src/server.js",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test tests/*.test.js"

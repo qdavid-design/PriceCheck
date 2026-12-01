@@ -25,14 +25,21 @@ const MIME_TYPES = {
 async function serveStatic(reqPath, res) {
   const cleanPath = reqPath === '/' ? '/index.html' : reqPath;
   const resolved = path.resolve(PUBLIC_DIR, `.${cleanPath}`);
+
   if (!resolved.startsWith(PUBLIC_DIR)) {
     res.writeHead(403);
     return res.end('Forbidden');
   }
+
   try {
     const data = await fs.readFile(resolved);
     const ext = path.extname(resolved);
-    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+
+    res.writeHead(200, {
+      'Content-Type':
+        MIME_TYPES[ext] || 'application/octet-stream',
+    });
+
     res.end(data);
   } catch {
     res.writeHead(404);
@@ -43,25 +50,44 @@ async function serveStatic(reqPath, res) {
 export function createAppServer() {
   return http.createServer(async (req, res) => {
     try {
-      const reqUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+      const reqUrl = new URL(
+        req.url,
+        `http://${req.headers.host || 'localhost'}`
+      );
 
-      if (reqUrl.pathname === '/api/health') return handleHealth(req, res);
-      if (reqUrl.pathname === '/api/categories') return handleCategories(req, res);
-      if (reqUrl.pathname === '/api/search') return await handleSearch(req, res);
-      if (reqUrl.pathname === '/api/import-kaina24') return await handleImportKaina24(req, res);
-      if (req.method === 'GET') return await serveStatic(reqUrl.pathname, res);
+      if (reqUrl.pathname === '/api/health')
+        return handleHealth(req, res);
+
+      if (reqUrl.pathname === '/api/categories')
+        return handleCategories(req, res);
+
+      if (reqUrl.pathname === '/api/search')
+        return await handleSearch(req, res);
+
+      if (reqUrl.pathname === '/api/import-kaina24')
+        return await handleImportKaina24(req, res);
+
+      if (req.method === 'GET')
+        return await serveStatic(reqUrl.pathname, res);
 
       res.writeHead(405);
       res.end('Method Not Allowed');
     } catch (err) {
-      sendJson(res, 500, { error: err.message || 'Internal server error' });
+      sendJson(res, 500, {
+        error: err.message || 'Internal server error',
+      });
     }
   });
 }
 
+const server = createAppServer();
+
+export default server;
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const server = createAppServer();
   server.listen(PORT, '127.0.0.1', () => {
-    console.log(`Price Drop Finder running at http://127.0.0.1:${PORT}`);
+    console.log(
+      `Price Drop Finder running at http://127.0.0.1:${PORT}`
+    );
   });
 }
